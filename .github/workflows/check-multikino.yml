@@ -1,0 +1,22 @@
+name: Check Multikino connectivity
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+      - name: Check public website endpoints
+        shell: bash
+        run: |
+          node --input-type=module <<'JS'
+          const headers = {'User-Agent':'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36','Accept':'application/json','Accept-Language':'pl-PL,pl;q=0.9','Referer':'https://www.multikino.pl/','Origin':'https://www.multikino.pl'};
+          for (const host of ['https://www.multikino.pl','https://multikino.pl']) {
+            for (const path of ['/api/microservice/showings/cinemas','/pl-PL/api/microservice/showings/cinemas']) {
+              try { const r=await fetch(host+path,{headers,signal:AbortSignal.timeout(15000)});const body=await r.text();console.log(JSON.stringify({url:host+path,status:r.status,type:r.headers.get('content-type'),preview:body.slice(0,200)})); } catch(error) {console.log(error.message);}
+            }
+          }
+          JS
