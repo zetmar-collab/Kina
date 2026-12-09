@@ -9,6 +9,7 @@
     "start": "node server/index.js --production",
     "test": "node --test tests/*.test.js",
     "data:export": "node scripts/export-data.js",
+    "data:multikino": "node scripts/update-multikino.js",
     "build:pages": "node scripts/build-pages.js"
   },
   "dependencies": {

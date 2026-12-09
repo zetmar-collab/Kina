@@ -16,12 +16,14 @@ async function retry(load) {
 }
 await mkdir(output, { recursive: true });
 const previous = await readJSON(path.join(output, 'cinemas.json'));
+const multikinoSnapshot = await readJSON(path.resolve('snapshots/multikino.json'));
 const sourceResults = await Promise.all(Object.entries(catalogs).map(async ([provider, load]) => {
   try { return { provider, cinemas: await retry(load), status: 'ok', updatedAt: timestamp() }; }
   catch (error) {
     console.warn(`Katalog ${provider}: ${error.message}`);
-    const old = previous?.cinemas.filter(cinema => cinema.provider === provider) || [];
-    return { provider, cinemas: old, status: old.length ? 'stale' : 'error', updatedAt: previous?.sources.find(source => source.provider === provider)?.updatedAt || null };
+    let old = previous?.cinemas.filter(cinema => cinema.provider === provider) || [];
+    if (!old.length && provider === 'multikino') old = multikinoSnapshot?.cinemas || [];
+    return { provider, cinemas: old, status: old.length ? 'stale' : 'error', blocked: error.message.includes('403'), updatedAt: previous?.sources.find(source => source.provider === provider)?.updatedAt || (provider === 'multikino' ? multikinoSnapshot?.updatedAt : null) || null };
   }
 }));
 const priority = { helios: 0, multikino: 1, 'cinema-city': 2, klaps: 3 };
@@ -45,6 +47,7 @@ async function worker() {
         if (!data?.movies || !data?.screenings) throw new Error('Zmieniona struktura repertuaru Helios');
         getDay = date => parseHeliosSchedule(data, cinema, date);
       }
+      if (sourceResults.find(source => source.provider === cinema.provider)?.blocked) throw new Error('Źródło blokuje żądania z tego serwera (403).');
     } catch (error) { initialError = error; }
     for (const date of days) {
       const file = path.join(output, 'schedules', cinema.id, `${date}.json`);
@@ -55,7 +58,9 @@ async function worker() {
         stats.schedules++; stats.sessions += films.reduce((sum, film) => sum + film.sessions.length, 0);
       } catch (error) {
         stats.failed++; failures[cinema.provider] = (failures[cinema.provider] || 0) + 1;
-        const old = await readJSON(file);
+        const cached = await readJSON(file);
+        const seed = cinema.provider === 'multikino' ? multikinoSnapshot?.schedules[`${cinema.id}/${date}`] : null;
+        const old = cached && !cached.unavailable && (!seed || cached.updatedAt >= seed.updatedAt) ? cached : seed;
         await save(file, old && !old.unavailable ? { ...old, stale: true } : { cinema, date, films: [], unavailable: true, updatedAt: null });
         console.warn(`${cinema.id} ${date}: ${error.message}`);
       }

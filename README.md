@@ -23,6 +23,21 @@ npx vite preview --host 0.0.0.0
 
 Otwórz `http://localhost:4173/Kina/`. Domyślną ścieżkę można zmienić zmienną `VITE_BASE_PATH`.
 
+### Ograniczenie Multikina w GitHub Actions
+
+Multikino zwraca stronę weryfikacji Cloudflare i HTTP 403 dla żądań z publicznych runnerów GitHuba. Nie obchodzimy tej blokady. W takim przypadku wersja Pages publikuje ostatni zapis repertuarów z `snapshots/multikino.json`, oznacza źródło jako nieaktualne i pokazuje czas pobrania. Linki do serwisu kina pozostają dostępne. Pozostałe trzy źródła odświeżają się przez Actions.
+
+Zapis Multikina obejmuje wyłącznie siedem dat z chwili pobrania. Nie jest samoczynnie aktualizowany, dopóki operator blokuje runner. Poza zakresem zapisanych dat aplikacja pokaże niedostępność, a nie pusty lub wymyślony repertuar. Aby odświeżyć go z komputera mającego zwykły dostęp do publicznego serwisu:
+
+```powershell
+npm run data:multikino
+git add snapshots/multikino.json
+git commit -m "Update saved Multikino listings"
+git push
+```
+
+Pełna automatyzacja także tego źródła wymaga dozwolonego przez operatora dostępu z serwera pobierającego dane lub oficjalnego API. Zapis zawiera tylko jawne metadane kin i seansów; nie zawiera cookies ani tokenów.
+
 ## Uruchomienie lokalnego serwera
 
 Wymagany Node.js 22.12 lub nowszy.
