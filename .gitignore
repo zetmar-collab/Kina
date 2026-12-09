@@ -1,0 +1,10 @@
+node_modules/
+dist/
+.cache/
+research/
+test-results/
+.playwright-cli/
+output/
+site-data/
+.env
+.env.*
