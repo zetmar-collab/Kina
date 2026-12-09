@@ -11,7 +11,7 @@ self.addEventListener('install', event => {
       .map(match => new URL(match[1], self.registration.scope))
       .filter(url => url.origin === location.origin && url.pathname.startsWith(`${SCOPE}assets/`))
       .map(url => url.href);
-    await cache.addAll([...new Set([...assets, `${SCOPE}manifest.webmanifest`, `${SCOPE}icon-192.png`, `${SCOPE}icon-512.png`])]);
+    await cache.addAll([...new Set([...assets, `${SCOPE}manifest.webmanifest`, `${SCOPE}icon.svg`, `${SCOPE}icon-192.png`, `${SCOPE}icon-512.png`])]);
     await cache.put(SCOPE, shell);
     await self.skipWaiting();
   })());
@@ -27,6 +27,8 @@ self.addEventListener('fetch', event => {
   if (event.request.mode === 'navigate') {
     event.respondWith(fetch(event.request).then(response => { if (response.ok) { const copy = response.clone(); event.waitUntil(caches.open(CACHE).then(cache => cache.put(SCOPE, copy))); } return response; }).catch(() => caches.match(SCOPE)));
   } else {
-    event.respondWith(caches.match(event.request).then(cached => cached || fetch(event.request).then(response => { if (response.ok) { const copy = response.clone(); event.waitUntil(caches.open(CACHE).then(cache => cache.put(event.request, copy))); } return response; })));
+    // Same-origin immutable assets may have Vary: Origin (e.g. Vite preview).
+    // Their bytes are identical for navigation, module preload and installation requests.
+    event.respondWith(caches.match(event.request, { ignoreVary: true }).then(cached => cached || fetch(event.request).then(response => { if (response.ok) { const copy = response.clone(); event.waitUntil(caches.open(CACHE).then(cache => cache.put(event.request, copy))); } return response; })));
   }
 });
