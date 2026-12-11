@@ -1,4 +1,4 @@
-import * as cheerio from 'cheerio';
+import * as cheerio from 'cheerio/slim';
 
 export const normalize = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ł/g, 'l').trim();
 export const canonicalCity = city => ({ 'gorzow wlkp.': 'Gorzów Wielkopolski', 'ostrow wlkp.': 'Ostrów Wielkopolski', 'grodzisk wlkp.': 'Grodzisk Wielkopolski', 'jastrzebie zdroj': 'Jastrzębie-Zdrój' }[normalize(city)] || city);
